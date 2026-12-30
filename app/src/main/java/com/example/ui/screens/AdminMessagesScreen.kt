@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DoneAll
@@ -37,6 +39,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -93,6 +96,18 @@ fun AdminMessagesScreen(
             val availableApps by remember(allMessages) {
                 derivedStateOf {
                     allMessages.map { it.displaySourceApp }.distinct().sorted()
+                }
+            }
+
+            LaunchedEffect(availableApps) {
+                if (selectedSourceApp != null && selectedSourceApp !in availableApps) {
+                    selectedSourceApp = null
+                }
+            }
+
+            LaunchedEffect(devices) {
+                if (selectedDeviceId != null && devices.none { it.deviceId == selectedDeviceId }) {
+                    selectedDeviceId = null
                 }
             }
 
@@ -275,24 +290,30 @@ fun AdminMessagesScreen(
                                     ) {
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier.weight(1f)
                                         ) {
                                             Text(
                                                 text = msg.displaySourceApp,
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = if (msg.displaySourceApp == "SMS") MaterialTheme.colorScheme.secondary
-                                                else statusColors.online
+                                                else statusColors.online,
+                                                maxLines = 1
                                             )
                                             Text(
                                                 text = "• ${msg.deviceName}",
                                                 style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.primary
+                                                color = MaterialTheme.colorScheme.primary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = formatTimestampMillis(msg.receivedAt),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1
                                         )
                                     }
                                 }
@@ -336,6 +357,7 @@ fun AdminMessagesScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)

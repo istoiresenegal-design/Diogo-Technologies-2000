@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -212,9 +213,13 @@ fun AdminOverviewScreen(
                                 style = MaterialTheme.typography.titleSmall.copy(
                                     fontFamily = IbmPlexMonoFontFamily
                                 ),
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
                             if (msg.isUnread) {
+                                Spacer(modifier = Modifier.width(8.dp))
                                 StatusPill(
                                     label = strings.kpiUnreadMessages,
                                     dotColor = MaterialTheme.colorScheme.primary,
@@ -237,24 +242,30 @@ fun AdminOverviewScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
                             ) {
                                 Text(
                                     text = msg.displaySourceApp,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (msg.displaySourceApp == "SMS") MaterialTheme.colorScheme.secondary
-                                    else statusColors.online
+                                    else statusColors.online,
+                                    maxLines = 1
                                 )
                                 Text(
                                     text = "• ${msg.deviceName}",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = formatTimestampMillis(msg.receivedAt),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
                             )
                         }
                     }

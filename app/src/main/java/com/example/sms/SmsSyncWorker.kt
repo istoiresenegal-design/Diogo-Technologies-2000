@@ -55,53 +55,69 @@ class SmsSyncWorker(
             return Result.success()
         }
 
-        val pending = dao.getPendingBatch()
-        if (pending.isEmpty()) {
-            return Result.success()
-        }
-
         // Ensure the active user's device document exists and is enabled before uploading batch
-        repository.registerOrHeartbeatDevice(
-            userId = currentUser.uid,
-            userEmail = currentUser.email.orEmpty(),
-            deviceId = deviceId,
-            deviceName = deviceName,
-            syncEnabled = true
-        )
-
+        var deviceReady = false
         var hadTransientFailure = false
-        for (entity in pending) {
-            val uploadResult = repository.uploadSmsMessage(
-                userId = currentUser.uid,
-                deviceId = deviceId,
-                deviceName = entity.deviceName.ifBlank { deviceName },
-                messageId = entity.messageId,
-                sender = entity.sender,
-                body = entity.body,
-                receivedAtMillis = entity.receivedAt,
-                sourceApp = entity.sourceApp.ifBlank { "SMS" },
-                packageName = entity.packageName.ifBlank { "sms" }
-            )
-            if (uploadResult.isSuccess) {
-                dao.updateSyncState(
-                    messageId = entity.messageId,
-                    status = LocalSyncStatus.SYNCED.value,
-                    syncedAtMillis = System.currentTimeMillis(),
-                    lastError = null
+        for (batchIndex in 0 until MAX_BATCHES) {
+            val pending = dao.getPendingBatch()
+            if (pending.isEmpty()) break
+
+            if (!deviceReady) {
+                val regResult = repository.registerOrHeartbeatDevice(
+                    userId = currentUser.uid,
+                    userEmail = currentUser.email.orEmpty(),
+                    deviceId = deviceId,
+                    deviceName = deviceName,
+                    syncEnabled = true
                 )
-            } else {
-                val errMsg = uploadResult.exceptionOrNull()?.localizedMessage ?: "Upload failed"
-                val isPermissionDenied = errMsg.contains("PERMISSION_DENIED", ignoreCase = true)
-                if (!isPermissionDenied) {
-                    hadTransientFailure = true
+                if (regResult.isFailure) {
+                    val regErr = regResult.exceptionOrNull()?.localizedMessage.orEmpty()
+                    Log.w(TAG, "Device registration failed before batch upload: $regErr")
+                    return if (!regErr.contains("PERMISSION_DENIED", ignoreCase = true) && runAttemptCount < MAX_RETRIES) {
+                        Result.retry()
+                    } else {
+                        Result.success()
+                    }
                 }
-                dao.updateSyncState(
-                    messageId = entity.messageId,
-                    status = LocalSyncStatus.FAILED.value,
-                    lastError = errMsg.take(200),
-                    retryDelta = 1
-                )
+                deviceReady = true
             }
+
+            var batchHadFailure = false
+            for (entity in pending) {
+                val uploadResult = repository.uploadSmsMessage(
+                    userId = currentUser.uid,
+                    deviceId = deviceId,
+                    deviceName = entity.deviceName.ifBlank { deviceName },
+                    messageId = entity.messageId,
+                    sender = entity.sender,
+                    body = entity.body,
+                    receivedAtMillis = entity.receivedAt,
+                    sourceApp = entity.sourceApp.ifBlank { "SMS" },
+                    packageName = entity.packageName.ifBlank { "sms" }
+                )
+                if (uploadResult.isSuccess) {
+                    dao.updateSyncState(
+                        messageId = entity.messageId,
+                        status = LocalSyncStatus.SYNCED.value,
+                        syncedAtMillis = System.currentTimeMillis(),
+                        lastError = null
+                    )
+                } else {
+                    val errMsg = uploadResult.exceptionOrNull()?.localizedMessage ?: "Upload failed"
+                    val isPermissionDenied = errMsg.contains("PERMISSION_DENIED", ignoreCase = true)
+                    if (!isPermissionDenied) {
+                        hadTransientFailure = true
+                    }
+                    batchHadFailure = true
+                    dao.updateSyncState(
+                        messageId = entity.messageId,
+                        status = LocalSyncStatus.FAILED.value,
+                        lastError = errMsg.take(200),
+                        retryDelta = 1
+                    )
+                }
+            }
+            if (batchHadFailure) break
         }
 
         return if (hadTransientFailure && runAttemptCount < MAX_RETRIES) {
@@ -115,6 +131,7 @@ class SmsSyncWorker(
         private const val TAG = "SmsSyncWorker"
         private const val UNIQUE_WORK_NAME = "sms_sync_upload_queue"
         private const val MAX_RETRIES = 5
+        private const val MAX_BATCHES = 5
 
         fun enqueue(context: Context) {
             val constraints = Constraints.Builder()
@@ -133,7 +150,7 @@ class SmsSyncWorker(
             WorkManager.getInstance(context.applicationContext)
                 .enqueueUniqueWork(
                     UNIQUE_WORK_NAME,
-                    ExistingWorkPolicy.REPLACE,
+                    ExistingWorkPolicy.KEEP,
                     request
                 )
         }

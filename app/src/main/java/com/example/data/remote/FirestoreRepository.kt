@@ -333,14 +333,20 @@ class FirestoreRepository(
             )
             // Write message (create-only for non-admin guarantees server-side integrity)
             msgRef.set(payload).await()
-            // Update device heartbeat and synced counter
-            devRef.update(
-                mapOf(
-                    "messageCount" to FieldValue.increment(1L),
-                    "lastSeen" to FieldValue.serverTimestamp(),
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
+            // Update device heartbeat and synced counter (non-fatal if counter update transiently fails)
+            try {
+                devRef.update(
+                    mapOf(
+                        "messageCount" to FieldValue.increment(1L),
+                        "lastSeen" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Message is already durably created; counter will catch up on next heartbeat.
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

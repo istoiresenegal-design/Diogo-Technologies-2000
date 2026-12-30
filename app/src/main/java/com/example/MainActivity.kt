@@ -568,20 +568,34 @@ private fun AuthenticatedShell(
                                     }
                                 }
                                 composable(Routes.ADMIN_OVERVIEW) {
-                                    AdminOverviewScreen(
-                                        devicesState = adminDevicesState,
-                                        messagesState = adminMessagesState,
-                                        onOpenAllMessages = { navigateTab(Routes.ADMIN_MESSAGES) },
-                                        onOpenDevices = { navigateTab(Routes.DEVICES) }
-                                    )
+                                    if (isAdmin) {
+                                        AdminOverviewScreen(
+                                            devicesState = adminDevicesState,
+                                            messagesState = adminMessagesState,
+                                            onOpenAllMessages = { navigateTab(Routes.ADMIN_MESSAGES) },
+                                            onOpenDevices = { navigateTab(Routes.DEVICES) }
+                                        )
+                                    } else {
+                                        EmptyStateView(
+                                            title = strings.adminAccessOnly,
+                                            body = ""
+                                        )
+                                    }
                                 }
                                 composable(Routes.ADMIN_MESSAGES) {
-                                    AdminMessagesScreen(
-                                        messagesState = adminMessagesState,
-                                        devicesState = adminDevicesState,
-                                        onMarkRead = mainViewModel::adminMarkMessageRead,
-                                        onDeleteMessage = mainViewModel::adminDeleteMessage
-                                    )
+                                    if (isAdmin) {
+                                        AdminMessagesScreen(
+                                            messagesState = adminMessagesState,
+                                            devicesState = adminDevicesState,
+                                            onMarkRead = mainViewModel::adminMarkMessageRead,
+                                            onDeleteMessage = mainViewModel::adminDeleteMessage
+                                        )
+                                    } else {
+                                        EmptyStateView(
+                                            title = strings.adminAccessOnly,
+                                            body = ""
+                                        )
+                                    }
                                 }
                                 composable(Routes.SETTINGS) {
                                     SettingsScreen(

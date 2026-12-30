@@ -45,14 +45,19 @@ class MessageNotificationListenerService : NotificationListenerService() {
         val isMessageCategory = notification.category == Notification.CATEGORY_MESSAGE
         if (knownLabel == null && !isMessageCategory) return
 
+        // Avoid double-capturing regular SMS already handled by SmsReceiver
+        if (knownLabel == null && isDefaultSmsPackage(pkg)) return
+
         val extras = notification.extras ?: return
-        val extracted = extractSenderAndBody(extras) ?: return
-        val sender = extracted.first.trim().ifEmpty { knownLabel ?: pkg }.take(64)
-        val body = extracted.second.trim().take(5000)
+        val extracted = extractMessageDetails(extras) ?: return
+        val sender = extracted.sender.trim().ifEmpty { knownLabel ?: pkg }.take(64)
+        val body = extracted.body.trim().take(5000)
         if (body.isEmpty() || isNoiseSummary(body)) return
 
         val sourceApp = (knownLabel ?: resolveAppLabel(pkg)).trim().ifEmpty { "App" }.take(64)
-        val postedAt = statusBarNotification.postTime.takeIf { it > 0L } ?: System.currentTimeMillis()
+        val postedAt = extracted.timestampMillis
+            ?: statusBarNotification.postTime.takeIf { it > 0L }
+            ?: System.currentTimeMillis()
         val appContext = applicationContext
 
         serviceScope.launch {
@@ -107,7 +112,13 @@ class MessageNotificationListenerService : NotificationListenerService() {
         serviceScope.cancel()
     }
 
-    private fun extractSenderAndBody(extras: Bundle): Pair<String, String>? {
+    private data class ExtractedMessage(
+        val sender: String,
+        val body: String,
+        val timestampMillis: Long?
+    )
+
+    private fun extractMessageDetails(extras: Bundle): ExtractedMessage? {
         val convTitle = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()?.trim().orEmpty()
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim().orEmpty()
         val bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.trim().orEmpty()
@@ -125,6 +136,7 @@ class MessageNotificationListenerService : NotificationListenerService() {
         val lastBundle = messagesArray?.lastOrNull()
         val styledSender = lastBundle?.getCharSequence("sender")?.toString()?.trim().orEmpty()
         val styledText = lastBundle?.getCharSequence("text")?.toString()?.trim().orEmpty()
+        val styledTime = lastBundle?.getLong("time", 0L)?.takeIf { it > 0L }
 
         val finalBody = when {
             styledText.isNotEmpty() -> styledText
@@ -142,7 +154,24 @@ class MessageNotificationListenerService : NotificationListenerService() {
             else -> ""
         }
 
-        return finalSender to finalBody
+        return ExtractedMessage(finalSender, finalBody, styledTime)
+    }
+
+    private fun isDefaultSmsPackage(pkg: String): Boolean {
+        if (pkg in DEFAULT_SMS_PACKAGES) return true
+        return try {
+            val smsIntent = android.content.Intent(
+                android.content.Intent.ACTION_SENDTO,
+                android.net.Uri.parse("smsto:")
+            )
+            val resolvedPkg = packageManager.resolveActivity(
+                smsIntent,
+                android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
+            )?.activityInfo?.packageName
+            resolvedPkg == pkg
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun isNoiseSummary(body: String): Boolean {
@@ -153,8 +182,21 @@ class MessageNotificationListenerService : NotificationListenerService() {
             lower == "ongoing voice call" ||
             lower == "incoming video call" ||
             lower == "ongoing video call" ||
+            lower.contains("جارٍ التحقق من وجود رسائل") ||
+            lower.contains("جاري التحقق من وجود رسائل") ||
+            lower == "مكالمة صوتية واردة" ||
+            lower == "مكالمة فيديو واردة" ||
+            lower == "مكالمة صوتية جارية" ||
+            lower == "مكالمة فيديو جارية" ||
+            lower.contains("recherche de nouveaux messages") ||
+            lower.contains("appel vocal entrant") ||
+            lower.contains("appel vidéo entrant") ||
+            lower.contains("appel vocal en cours") ||
+            lower.contains("appel vidéo en cours") ||
             lower.matches(Regex("^\\d+\\s+new\\s+messages?$")) ||
-            lower.matches(Regex("^\\d+\\s+messages?\\s+from\\s+\\d+\\s+chats?$"))
+            lower.matches(Regex("^\\d+\\s+messages?\\s+from\\s+\\d+\\s+chats?$")) ||
+            lower.matches(Regex("^\\d+\\s+nouveaux?\\s+messages?$")) ||
+            lower.matches(Regex("^\\d+\\s+رسائل\\s+جديدة$"))
     }
 
     private fun resolveAppLabel(pkg: String): String = try {
@@ -166,6 +208,15 @@ class MessageNotificationListenerService : NotificationListenerService() {
 
     companion object {
         private const val TAG = "MsgNotifListener"
+
+        private val DEFAULT_SMS_PACKAGES = setOf(
+            "com.google.android.apps.messaging",
+            "com.samsung.android.messaging",
+            "com.android.mms",
+            "com.android.messaging",
+            "com.sonyericsson.conversations",
+            "com.miui.mms"
+        )
 
         private val KNOWN_MESSAGING_APPS = mapOf(
             "com.whatsapp" to "WhatsApp",
@@ -180,7 +231,6 @@ class MessageNotificationListenerService : NotificationListenerService() {
             "org.thoughtcrime.securesms" to "Signal",
             "com.snapchat.android" to "Snapchat",
             "com.twitter.android" to "X",
-            "com.google.android.apps.messaging" to "Messages",
             "com.discord" to "Discord"
         )
     }

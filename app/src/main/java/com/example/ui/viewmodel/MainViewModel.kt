@@ -210,18 +210,23 @@ class MainViewModel(
             val syncEnabled = preferences.isSyncEnabled()
 
             repository.ensureUserProfile(user)
+            // Check remote revocation state first so a revoked device never flips syncEnabled back to true
+            val remote = repository.getDeviceRevokedState(devId).getOrNull()
+            val isRevoked = remote?.second == true
+            val effectiveSync = if (isRevoked) {
+                preferences.setSyncEnabled(false)
+                false
+            } else {
+                syncEnabled
+            }
             repository.registerOrHeartbeatDevice(
                 userId = user.uid,
                 userEmail = user.email.orEmpty(),
                 deviceId = devId,
                 deviceName = devName,
-                syncEnabled = syncEnabled
+                syncEnabled = effectiveSync
             )
-            // Keep local preference in sync if admin remotely revoked this device
-            val remote = repository.getDeviceRevokedState(devId).getOrNull()
-            if (remote != null && remote.second) {
-                preferences.setSyncEnabled(false)
-            } else if (syncEnabled) {
+            if (effectiveSync) {
                 SmsSyncWorker.enqueue(appContext)
             }
         }
@@ -261,6 +266,7 @@ class MainViewModel(
 
     fun triggerManualSync() {
         viewModelScope.launch {
+            if (!preferences.isSyncEnabled()) return@launch
             smsDao.retryAllFailed()
             val devId = _deviceId.value.ifBlank { preferences.getOrCreateDeviceId(currentUserId) }
             val user = Firebase.auth.currentUser
@@ -276,7 +282,7 @@ class MainViewModel(
                     userEmail = user.email.orEmpty(),
                     deviceId = devId,
                     deviceName = preferences.getDeviceName(),
-                    syncEnabled = preferences.isSyncEnabled()
+                    syncEnabled = true
                 )
             }
             SmsSyncWorker.enqueue(appContext)
