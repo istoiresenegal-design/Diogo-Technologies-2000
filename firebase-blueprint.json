@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated user account with strict role-based access control.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication UID matching the document ID."
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified account email address."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["ADMIN", "DEVICE_USER"],
+          "description": "Server-protected role; DEVICE_USER by default, ADMIN only for verified admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "Device": {
+      "title": "Device",
+      "description": "Registered Android device running SMS Sync.",
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "description": "Unique sanitized device identifier matching the document ID."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "userEmail": {
+          "type": "string",
+          "description": "Owner email address."
+        },
+        "deviceName": {
+          "type": "string",
+          "description": "Human-readable name for the device."
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["android"],
+          "description": "Client platform identifier."
+        },
+        "syncEnabled": {
+          "type": "boolean",
+          "description": "Explicit user opt-in state for SMS synchronization."
+        },
+        "revoked": {
+          "type": "boolean",
+          "description": "Admin-controlled revocation flag preventing further uploads."
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Total number of messages synced by this device."
+        },
+        "lastSeen": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last heartbeat or sync server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Device registration server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "deviceId",
+        "userId",
+        "userEmail",
+        "deviceName",
+        "platform",
+        "syncEnabled",
+        "revoked",
+        "messageCount",
+        "lastSeen",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Synchronized incoming SMS record readable exclusively by ADMIN.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "description": "Deterministic SHA-256 hash ID preventing duplicate uploads."
+        },
+        "deviceId": {
+          "type": "string",
+          "description": "ID of the registered device that received the SMS."
+        },
+        "deviceName": {
+          "type": "string",
+          "description": "Denormalized display name of the receiving device."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the device owner."
+        },
+        "sender": {
+          "type": "string",
+          "description": "Sender phone number or alphanumeric originator."
+        },
+        "body": {
+          "type": "string",
+          "description": "Full reassembled SMS body supporting Arabic, French, and English."
+        },
+        "receivedAt": {
+          "type": "integer",
+          "description": "Original SMS reception timestamp in epoch milliseconds."
+        },
+        "syncedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Cloud ingestion server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "readStatus": {
+          "type": "string",
+          "enum": ["unread", "read"],
+          "description": "Admin review state."
+        }
+      },
+      "required": [
+        "messageId",
+        "deviceId",
+        "deviceName",
+        "userId",
+        "sender",
+        "body",
+        "receivedAt",
+        "syncedAt",
+        "readStatus"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles and RBAC role assignments."
+    },
+    "/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/Device" },
+      "description": "Registered Android devices and synchronization controls."
+    },
+    "/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Synced incoming SMS messages (admin read-only)."
+    }
+  }
+}

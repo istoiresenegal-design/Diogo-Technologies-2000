@@ -1,0 +1,6 @@
+{
+  "name": "SMS Sync",
+  "description": "نظام متكامل لمزامنة الرسائل النصية القصيرة (SMS) عبر الأجهزة مع خلفية Firebase آمنة ولوحة تحكم إدارية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
