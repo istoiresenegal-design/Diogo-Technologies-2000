@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.MarkEmailRead
+import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.SyncDisabled
@@ -75,11 +76,15 @@ fun SettingsScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var isDefaultSms by remember { mutableStateOf(DefaultSmsSupport.isDefaultSmsApp(context)) }
+    var hasNotificationAccess by remember {
+        mutableStateOf(DefaultSmsSupport.hasNotificationListenerAccess(context))
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 isDefaultSms = DefaultSmsSupport.isDefaultSmsApp(context)
+                hasNotificationAccess = DefaultSmsSupport.hasNotificationListenerAccess(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -90,6 +95,12 @@ fun SettingsScreen(
         contract = ActivityResultContracts.StartActivityForResult()
     ) {
         isDefaultSms = DefaultSmsSupport.isDefaultSmsApp(context)
+    }
+
+    val notifAccessLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        hasNotificationAccess = DefaultSmsSupport.hasNotificationListenerAccess(context)
     }
 
     LazyColumn(
@@ -284,6 +295,71 @@ fun SettingsScreen(
                             Text(strings.setDefaultSms)
                         }
                     }
+                }
+            }
+        }
+
+        // App Notifications Sync (WhatsApp, Telegram, Messenger, etc.)
+        item {
+            SectionHeader(title = strings.appNotificationsLabel)
+            Card(
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    if (hasNotificationAccess) statusColors.online.copy(alpha = 0.45f)
+                    else MaterialTheme.colorScheme.outlineVariant
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = strings.appNotificationsLabel,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            StatusPill(
+                                label = if (hasNotificationAccess) strings.granted else strings.notGranted,
+                                dotColor = if (hasNotificationAccess) statusColors.online else statusColors.pending,
+                                containerColor = if (hasNotificationAccess) statusColors.onlineContainer else statusColors.pendingContainer,
+                                textColor = if (hasNotificationAccess) statusColors.online else statusColors.pending
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                notifAccessLauncher.launch(
+                                    DefaultSmsSupport.createNotificationListenerSettingsIntent()
+                                )
+                            },
+                            modifier = Modifier.testTag("notification_access_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.NotificationsActive,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(strings.openSettings)
+                        }
+                    }
+                    Text(
+                        text = strings.appNotificationsDesc,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

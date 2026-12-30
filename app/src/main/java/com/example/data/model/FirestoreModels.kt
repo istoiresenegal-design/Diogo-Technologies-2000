@@ -76,7 +76,10 @@ data class SyncedMessage(
     val body: String = "",
     val receivedAt: Long = 0L,
     @ServerTimestamp val syncedAt: Timestamp? = null,
-    val readStatus: String = "unread"
+    val readStatus: String = "unread",
+    val sourceApp: String = "SMS",
+    val packageName: String = "sms"
 ) {
     val isUnread: Boolean get() = readStatus != "read"
+    val displaySourceApp: String get() = sourceApp.ifBlank { "SMS" }
 }

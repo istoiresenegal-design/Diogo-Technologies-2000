@@ -227,11 +227,22 @@ fun LocalSmsScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = msg.deviceName,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = msg.sourceApp.ifBlank { "SMS" },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (msg.sourceApp.ifBlank { "SMS" } == "SMS") MaterialTheme.colorScheme.secondary
+                                        else statusColors.online
+                                    )
+                                    Text(
+                                        text = "• ${msg.deviceName}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                                 Text(
                                     text = formatTimestampMillis(msg.receivedAt),
                                     style = MaterialTheme.typography.labelSmall,
@@ -262,6 +273,7 @@ fun LocalSmsScreen(
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                DetailRow(label = strings.sourceAppLabel, value = msg.sourceApp.ifBlank { "SMS" })
                 DetailRow(label = strings.senderLabel, value = msg.sender, mono = true)
                 DetailRow(label = strings.deviceLabel, value = msg.deviceName)
                 DetailRow(label = strings.receivedAtLabel, value = formatTimestampMillis(msg.receivedAt), mono = true)

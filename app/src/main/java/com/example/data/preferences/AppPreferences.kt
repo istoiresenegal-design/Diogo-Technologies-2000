@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -53,6 +54,7 @@ class AppPreferences(private val context: Context) {
         val DEVICE_NAME = stringPreferencesKey("device_name")
         val SYNC_ENABLED = booleanPreferencesKey("sync_enabled")
         val AUTO_SYNC_DEFAULT_APPLIED = booleanPreferencesKey("auto_sync_v2_applied")
+        val LAST_ADMIN_ALERT_AT = longPreferencesKey("last_admin_alert_at")
     }
 
     val settingsFlow: Flow<SyncSettingsSnapshot> = context.smsSyncDataStore.data.map { prefs ->
@@ -101,6 +103,16 @@ class AppPreferences(private val context: Context) {
 
     suspend fun isSyncEnabled(): Boolean =
         context.smsSyncDataStore.data.first()[Keys.SYNC_ENABLED] ?: true
+
+    suspend fun getLanguage(): AppLanguage =
+        AppLanguage.fromCode(context.smsSyncDataStore.data.first()[Keys.LANGUAGE])
+
+    suspend fun getLastAdminAlertAt(): Long =
+        context.smsSyncDataStore.data.first()[Keys.LAST_ADMIN_ALERT_AT] ?: 0L
+
+    suspend fun setLastAdminAlertAt(millis: Long) {
+        context.smsSyncDataStore.edit { it[Keys.LAST_ADMIN_ALERT_AT] = millis }
+    }
 
     suspend fun setLanguage(language: AppLanguage) {
         context.smsSyncDataStore.edit { it[Keys.LANGUAGE] = language.code }

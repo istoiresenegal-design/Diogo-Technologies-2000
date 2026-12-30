@@ -78,7 +78,9 @@ class SmsSyncWorker(
                 messageId = entity.messageId,
                 sender = entity.sender,
                 body = entity.body,
-                receivedAtMillis = entity.receivedAt
+                receivedAtMillis = entity.receivedAt,
+                sourceApp = entity.sourceApp.ifBlank { "SMS" },
+                packageName = entity.packageName.ifBlank { "sms" }
             )
             if (uploadResult.isSuccess) {
                 dao.updateSyncState(

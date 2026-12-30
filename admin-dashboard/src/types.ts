@@ -29,4 +29,6 @@ export interface SyncedMessage {
   receivedAt: number;
   syncedAt?: Timestamp | null;
   readStatus: "unread" | "read";
+  sourceApp?: string;
+  packageName?: string;
 }

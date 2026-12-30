@@ -86,7 +86,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'messageId', 'deviceId', 'deviceName', 'userId', 'sender',
-          'body', 'receivedAt', 'syncedAt', 'readStatus'
+          'body', 'receivedAt', 'syncedAt', 'readStatus', 'sourceApp', 'packageName'
         ])
         && isValidId(data.messageId)
         && isValidId(data.deviceId)
@@ -96,7 +96,9 @@ service cloud.firestore {
         && data.body is string && data.body.size() >= 1 && data.body.size() <= 5000
         && data.receivedAt is int && data.receivedAt > 0
         && data.syncedAt is timestamp && data.syncedAt <= request.time
-        && data.readStatus in ['unread', 'read'];
+        && data.readStatus in ['unread', 'read']
+        && (!('sourceApp' in data) || (data.sourceApp is string && data.sourceApp.size() >= 1 && data.sourceApp.size() <= 64))
+        && (!('packageName' in data) || (data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 128));
     }
 
     function isActiveOwnedDevice(deviceId) {

@@ -15,6 +15,7 @@ import com.example.data.model.UserProfile
 import com.example.data.model.UserRole
 import com.example.data.preferences.AppPreferences
 import com.example.data.remote.FirestoreRepository
+import com.example.notifications.AdminNotificationHelper
 import com.example.sms.SmsSyncWorker
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
@@ -104,20 +105,81 @@ class MainViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), UiState.Loading)
 
+    private val knownAdminMessageIds = HashSet<String>()
+    private var hasLoadedInitialAdminMessages = false
+
     val adminMessages: StateFlow<UiState<List<SyncedMessage>>> = _isAdminVerified
         .flatMapLatest { isAdmin ->
-            if (!isAdmin) flowOf<UiState<List<SyncedMessage>>>(UiState.Success(emptyList()))
-            else repository.observeAllMessages()
-                .map<List<SyncedMessage>, UiState<List<SyncedMessage>>> { UiState.Success(it) }
-                .catch { error ->
-                    val fsError = generateSequence(error) { it.cause }
-                        .filterIsInstance<FirebaseFirestoreException>()
-                        .firstOrNull()
-                    if (fsError == null && error is CancellationException) throw error
-                    emit(UiState.Error((fsError ?: error).localizedMessage ?: "Failed to load messages"))
-                }
+            if (!isAdmin) {
+                knownAdminMessageIds.clear()
+                hasLoadedInitialAdminMessages = false
+                flowOf<UiState<List<SyncedMessage>>>(UiState.Success(emptyList()))
+            } else {
+                repository.observeAllMessages()
+                    .map<List<SyncedMessage>, UiState<List<SyncedMessage>>> { list ->
+                        processAdminMessageAlerts(list)
+                        UiState.Success(list)
+                    }
+                    .catch { error ->
+                        val fsError = generateSequence(error) { it.cause }
+                            .filterIsInstance<FirebaseFirestoreException>()
+                            .firstOrNull()
+                        if (fsError == null && error is CancellationException) throw error
+                        emit(UiState.Error((fsError ?: error).localizedMessage ?: "Failed to load messages"))
+                    }
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), UiState.Loading)
+
+    private suspend fun processAdminMessageAlerts(messages: List<SyncedMessage>) {
+        if (!_isAdminVerified.value) return
+        val language = preferences.getLanguage()
+        val storedWatermark = preferences.getLastAdminAlertAt()
+
+        if (!hasLoadedInitialAdminMessages) {
+            hasLoadedInitialAdminMessages = true
+            var maxSeen = storedWatermark
+            val missedNew = mutableListOf<SyncedMessage>()
+            for (msg in messages) {
+                val key = msg.messageId.ifBlank { msg.id }
+                if (key.isNotBlank()) knownAdminMessageIds.add(key)
+                if (msg.receivedAt > maxSeen) maxSeen = msg.receivedAt
+                if (storedWatermark > 0L && msg.receivedAt > storedWatermark && msg.isUnread) {
+                    missedNew.add(msg)
+                }
+            }
+            if (storedWatermark == 0L) {
+                preferences.setLastAdminAlertAt(maxSeen.coerceAtLeast(System.currentTimeMillis()))
+            } else if (missedNew.isNotEmpty()) {
+                missedNew
+                    .sortedByDescending { it.receivedAt }
+                    .take(MAX_STARTUP_ALERTS)
+                    .asReversed()
+                    .forEach { AdminNotificationHelper.showNewMessageNotification(appContext, it, language) }
+                preferences.setLastAdminAlertAt(maxSeen)
+            }
+            return
+        }
+
+        var maxSeen = storedWatermark
+        val brandNew = mutableListOf<SyncedMessage>()
+        for (msg in messages) {
+            val key = msg.messageId.ifBlank { msg.id }
+            if (key.isNotBlank() && knownAdminMessageIds.add(key)) {
+                if (msg.receivedAt > maxSeen) maxSeen = msg.receivedAt
+                if (msg.isUnread) {
+                    brandNew.add(msg)
+                }
+            }
+        }
+        if (brandNew.isNotEmpty()) {
+            brandNew
+                .sortedBy { it.receivedAt }
+                .takeLast(MAX_STARTUP_ALERTS)
+                .forEach { AdminNotificationHelper.showNewMessageNotification(appContext, it, language) }
+            preferences.setLastAdminAlertAt(maxSeen)
+        }
+    }
 
     // Local Room SMS queue & inbox
     val localMessages: StateFlow<List<LocalSmsEntity>> = smsDao.observeAllMessages()
@@ -138,6 +200,9 @@ class MainViewModel(
             if (user.uid != currentUserId) return@launch
             _isAdminVerified.value =
                 user.email.equals(ADMIN_EMAIL, ignoreCase = true) && user.isEmailVerified
+            if (_isAdminVerified.value) {
+                AdminNotificationHelper.ensureChannel(appContext, preferences.getLanguage())
+            }
             val devId = preferences.getOrCreateDeviceId(user.uid)
             _deviceId.value = devId
             val devName = preferences.getDeviceName()
@@ -312,5 +377,6 @@ class MainViewModel(
     companion object {
         private const val TAG = "MainVM"
         private const val STOP_MS = 5000L
+        private const val MAX_STARTUP_ALERTS = 5
     }
 }

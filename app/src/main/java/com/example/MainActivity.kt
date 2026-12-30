@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -85,6 +86,7 @@ import com.example.data.preferences.AppPreferences
 import com.example.data.preferences.SyncSettingsSnapshot
 import com.example.data.preferences.ThemeMode
 import com.example.data.remote.FirestoreRepository
+import com.example.notifications.AdminNotificationHelper
 import com.example.sms.DefaultSmsSupport
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.StatusPill
@@ -124,8 +126,15 @@ private data class NavItem(
 )
 
 class MainActivity : ComponentActivity() {
+
+    private var openAdminMessagesSignal by mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent?.getBooleanExtra(AdminNotificationHelper.EXTRA_OPEN_ADMIN_MESSAGES, false) == true) {
+            openAdminMessagesSignal++
+            intent.removeExtra(AdminNotificationHelper.EXTRA_OPEN_ADMIN_MESSAGES)
+        }
         enableEdgeToEdge()
         setContent {
             val prefsViewModel: PreferencesViewModel = viewModel()
@@ -144,6 +153,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     SmsSyncRoot(
                         settings = settings,
+                        openAdminMessagesSignal = openAdminMessagesSignal,
                         onLanguageChange = prefsViewModel::setLanguage,
                         onThemeModeChange = prefsViewModel::setThemeMode
                     )
@@ -151,11 +161,21 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(AdminNotificationHelper.EXTRA_OPEN_ADMIN_MESSAGES, false)) {
+            openAdminMessagesSignal++
+            intent.removeExtra(AdminNotificationHelper.EXTRA_OPEN_ADMIN_MESSAGES)
+        }
+    }
 }
 
 @Composable
 private fun SmsSyncRoot(
     settings: SyncSettingsSnapshot,
+    openAdminMessagesSignal: Int,
     onLanguageChange: (AppLanguage) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit
 ) {
@@ -231,6 +251,7 @@ private fun SmsSyncRoot(
                 currentUserEmail = user.email.orEmpty(),
                 settings = settings,
                 permissionCheckTick = permissionCheckTick,
+                openAdminMessagesSignal = openAdminMessagesSignal,
                 onLanguageChange = onLanguageChange,
                 onThemeModeChange = onThemeModeChange,
                 onSignOut = {
@@ -252,6 +273,7 @@ private fun AuthenticatedShell(
     currentUserEmail: String,
     settings: SyncSettingsSnapshot,
     permissionCheckTick: Int,
+    openAdminMessagesSignal: Int,
     onLanguageChange: (AppLanguage) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onSignOut: () -> Unit
@@ -388,6 +410,15 @@ private fun AuthenticatedShell(
             }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    var lastHandledNotifSignal by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(openAdminMessagesSignal, isAdmin) {
+        if (isAdmin && openAdminMessagesSignal > lastHandledNotifSignal) {
+            withFrameNanos { }
+            lastHandledNotifSignal = openAdminMessagesSignal
+            navigateTab(Routes.ADMIN_MESSAGES)
         }
     }
 

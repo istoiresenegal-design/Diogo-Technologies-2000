@@ -130,7 +130,19 @@ data class AppStrings(
     val signOut: String,
     val loading: String,
     val errorLoading: String,
-    val retry: String
+    val retry: String,
+
+    // Admin Notifications
+    val notifChannelName: String,
+    val notifChannelDesc: String,
+    val notifNewSmsTitle: String,
+
+    // App Notification Sync (WhatsApp, Telegram, etc.)
+    val appNotificationsLabel: String,
+    val appNotificationsDesc: String,
+    val openSettings: String,
+    val sourceAppLabel: String,
+    val filterAppAll: String
 )
 
 val ArabicStrings = AppStrings(
@@ -256,7 +268,17 @@ val ArabicStrings = AppStrings(
     signOut = "تسجيل الخروج",
     loading = "جارٍ التحميل...",
     errorLoading = "حدث خطأ أثناء تحميل البيانات",
-    retry = "إعادة المحاولة"
+    retry = "إعادة المحاولة",
+
+    notifChannelName = "تنبيهات الرسائل الواردة (المشرف)",
+    notifChannelDesc = "إشعارات فورية عند وصول رسالة SMS متزامنة جديدة إلى حساب المشرف.",
+    notifNewSmsTitle = "رسالة جديدة",
+
+    appNotificationsLabel = "رسائل واتساب وتطبيقات أخرى",
+    appNotificationsDesc = "قراءة وتخزين إشعارات الرسائل من WhatsApp وTelegram وMessenger والتطبيقات المماثلة عند تفعيل الوصول للإشعارات يدويًا من إعدادات النظام.",
+    openSettings = "فتح الإعدادات",
+    sourceAppLabel = "التطبيق",
+    filterAppAll = "كل التطبيقات"
 )
 
 val FrenchStrings = AppStrings(
@@ -382,7 +404,17 @@ val FrenchStrings = AppStrings(
     signOut = "Se déconnecter",
     loading = "Chargement...",
     errorLoading = "Erreur lors du chargement",
-    retry = "Réessayer"
+    retry = "Réessayer",
+
+    notifChannelName = "Alertes SMS (Administrateur)",
+    notifChannelDesc = "Notifications instantanées lorsqu'un nouveau SMS synchronisé arrive.",
+    notifNewSmsTitle = "Nouveau SMS",
+
+    appNotificationsLabel = "Messages WhatsApp & autres applis",
+    appNotificationsDesc = "Capture et synchronise les notifications de messages depuis WhatsApp, Telegram, Messenger, etc. après activation manuelle dans les paramètres système.",
+    openSettings = "Ouvrir paramètres",
+    sourceAppLabel = "Application",
+    filterAppAll = "Toutes les applis"
 )
 
 fun stringsFor(language: AppLanguage): AppStrings = when (language) {

@@ -326,4 +326,39 @@ test("SMS messages: only active device owner can write; ONLY ADMIN can read, upd
     })
   );
   await assertSucceeds(adminDb.collection("messages").doc(msgId).delete());
+
+  // Optional sourceApp / packageName fields for WhatsApp & other messaging apps
+  const waMsgId = "msg_wa_001";
+  await assertSucceeds(
+    userADb.collection("messages").doc(waMsgId).set({
+      messageId: waMsgId,
+      deviceId: DEVICE_A_ID,
+      deviceName: "Galaxy S24",
+      userId: DEVICE_A_UID,
+      sender: "Ahmed",
+      body: "السلام عليكم من واتساب",
+      receivedAt: Date.now() - 1500,
+      syncedAt: pastDate(500),
+      readStatus: "unread",
+      sourceApp: "WhatsApp",
+      packageName: "com.whatsapp",
+    })
+  );
+  await assertFails(userADb.collection("messages").doc(waMsgId).get());
+  await assertSucceeds(adminDb.collection("messages").doc(waMsgId).get());
+  await assertFails(
+    userADb.collection("messages").doc("msg_wa_bad").set({
+      messageId: "msg_wa_bad",
+      deviceId: DEVICE_A_ID,
+      deviceName: "Galaxy S24",
+      userId: DEVICE_A_UID,
+      sender: "Ahmed",
+      body: "Bad source",
+      receivedAt: Date.now() - 1500,
+      syncedAt: pastDate(500),
+      readStatus: "unread",
+      sourceApp: "",
+      packageName: "com.whatsapp",
+    })
+  );
 });

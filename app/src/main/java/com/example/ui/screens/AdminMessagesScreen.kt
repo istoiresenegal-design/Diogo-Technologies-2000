@@ -77,6 +77,7 @@ fun AdminMessagesScreen(
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedDeviceId by remember { mutableStateOf<String?>(null) }
+    var selectedSourceApp by remember { mutableStateOf<String?>(null) }
     var dateFilter by remember { mutableStateOf(DateRangeFilter.ALL) }
     var currentPage by remember { mutableIntStateOf(0) }
     var detailMessage by remember { mutableStateOf<SyncedMessage?>(null) }
@@ -89,7 +90,13 @@ fun AdminMessagesScreen(
             val allMessages = messagesState.data
             val devices = (devicesState as? UiState.Success)?.data.orEmpty()
 
-            val filtered by remember(allMessages, searchQuery, selectedDeviceId, dateFilter) {
+            val availableApps by remember(allMessages) {
+                derivedStateOf {
+                    allMessages.map { it.displaySourceApp }.distinct().sorted()
+                }
+            }
+
+            val filtered by remember(allMessages, searchQuery, selectedDeviceId, selectedSourceApp, dateFilter) {
                 derivedStateOf {
                     val now = System.currentTimeMillis()
                     val startOfToday = Calendar.getInstance().apply {
@@ -103,6 +110,7 @@ fun AdminMessagesScreen(
 
                     allMessages.filter { msg ->
                         val okDevice = selectedDeviceId == null || msg.deviceId == selectedDeviceId
+                        val okApp = selectedSourceApp == null || msg.displaySourceApp == selectedSourceApp
                         val okDate = when (dateFilter) {
                             DateRangeFilter.ALL -> true
                             DateRangeFilter.TODAY -> msg.receivedAt >= startOfToday
@@ -110,8 +118,9 @@ fun AdminMessagesScreen(
                         }
                         val okQuery = q.isEmpty() ||
                             msg.sender.contains(q, ignoreCase = true) ||
-                            msg.body.contains(q, ignoreCase = true)
-                        okDevice && okDate && okQuery
+                            msg.body.contains(q, ignoreCase = true) ||
+                            msg.displaySourceApp.contains(q, ignoreCase = true)
+                        okDevice && okApp && okDate && okQuery
                     }
                 }
             }
@@ -176,6 +185,22 @@ fun AdminMessagesScreen(
                             onClick = { selectedDeviceId = dev.deviceId; currentPage = 0 },
                             label = { Text(dev.deviceName) }
                         )
+                    }
+                    if (availableApps.size > 1) {
+                        item {
+                            FilterChip(
+                                selected = selectedSourceApp == null,
+                                onClick = { selectedSourceApp = null; currentPage = 0 },
+                                label = { Text(strings.filterAppAll) }
+                            )
+                        }
+                        items(availableApps, key = { "app_$it" }) { appName ->
+                            FilterChip(
+                                selected = selectedSourceApp == appName,
+                                onClick = { selectedSourceApp = appName; currentPage = 0 },
+                                label = { Text(appName) }
+                            )
+                        }
                     }
                 }
 
@@ -245,13 +270,25 @@ fun AdminMessagesScreen(
                                     )
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = msg.deviceName,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Text(
+                                                text = msg.displaySourceApp,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = if (msg.displaySourceApp == "SMS") MaterialTheme.colorScheme.secondary
+                                                else statusColors.online
+                                            )
+                                            Text(
+                                                text = "• ${msg.deviceName}",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
                                         Text(
                                             text = formatTimestampMillis(msg.receivedAt),
                                             style = MaterialTheme.typography.labelSmall,
@@ -308,6 +345,7 @@ fun AdminMessagesScreen(
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                DetailRow(label = strings.sourceAppLabel, value = msg.displaySourceApp)
                 DetailRow(label = strings.senderLabel, value = msg.sender, mono = true)
                 DetailRow(label = strings.deviceLabel, value = msg.deviceName)
                 DetailRow(label = strings.receivedAtLabel, value = formatTimestampMillis(msg.receivedAt), mono = true)

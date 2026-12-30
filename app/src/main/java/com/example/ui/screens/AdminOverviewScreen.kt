@@ -232,13 +232,25 @@ fun AdminOverviewScreen(
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = msg.deviceName,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = msg.displaySourceApp,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (msg.displaySourceApp == "SMS") MaterialTheme.colorScheme.secondary
+                                    else statusColors.online
+                                )
+                                Text(
+                                    text = "• ${msg.deviceName}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                             Text(
                                 text = formatTimestampMillis(msg.receivedAt),
                                 style = MaterialTheme.typography.labelSmall,

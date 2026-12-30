@@ -26,5 +26,7 @@ data class LocalSmsEntity(
     val syncStatus: String,
     val retryCount: Int = 0,
     val lastError: String? = null,
-    val syncedAtMillis: Long? = null
+    val syncedAtMillis: Long? = null,
+    val sourceApp: String = "SMS",
+    val packageName: String = "sms"
 )

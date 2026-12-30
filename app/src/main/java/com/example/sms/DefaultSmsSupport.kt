@@ -3,11 +3,13 @@ package com.example.sms
 import android.app.Service
 import android.app.role.RoleManager
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.IBinder
+import android.provider.Settings
 import android.provider.Telephony
 import androidx.core.content.ContextCompat
 
@@ -68,6 +70,25 @@ object DefaultSmsSupport {
             null
         }
     }
+
+    fun hasNotificationListenerAccess(context: Context): Boolean {
+        return try {
+            val enabled = Settings.Secure.getString(
+                context.contentResolver,
+                "enabled_notification_listeners"
+            ).orEmpty()
+            val expected = ComponentName(context, MessageNotificationListenerService::class.java)
+            enabled.split(":").any { entry ->
+                val cn = ComponentName.unflattenFromString(entry)
+                cn != null && cn.packageName == expected.packageName && cn.className == expected.className
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun createNotificationListenerSettingsIntent(): Intent =
+        Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
 }
 
 /** Required minimal receiver for Android Default SMS App eligibility (MMS/WAP push). */

@@ -299,7 +299,9 @@ class FirestoreRepository(
         messageId: String,
         sender: String,
         body: String,
-        receivedAtMillis: Long
+        receivedAtMillis: Long,
+        sourceApp: String = "SMS",
+        packageName: String = "sms"
     ): Result<Unit> {
         val safeMsgId = sanitizeId(messageId)
         val safeDevId = sanitizeId(deviceId)
@@ -307,6 +309,8 @@ class FirestoreRepository(
         val safeSender = sender.trim().ifEmpty { "Unknown" }.take(64)
         val safeBody = body.take(5000).ifEmpty { " " }
         val safeReceived = if (receivedAtMillis > 0L) receivedAtMillis else System.currentTimeMillis()
+        val safeSourceApp = sourceApp.trim().ifEmpty { "SMS" }.take(64)
+        val safePackageName = packageName.trim().ifEmpty { "sms" }.take(128)
         val msgPath = "messages/$safeMsgId"
         return try {
             val uid = requireUserId()
@@ -323,7 +327,9 @@ class FirestoreRepository(
                 "body" to safeBody,
                 "receivedAt" to safeReceived,
                 "syncedAt" to FieldValue.serverTimestamp(),
-                "readStatus" to "unread"
+                "readStatus" to "unread",
+                "sourceApp" to safeSourceApp,
+                "packageName" to safePackageName
             )
             // Write message (create-only for non-admin guarantees server-side integrity)
             msgRef.set(payload).await()
