@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/sms_sync_icon_fg_1798645700607"
+        android:drawable="@drawable/ic_sync_arrows_fg"
         android:gravity="center" />
 </layer-list>
