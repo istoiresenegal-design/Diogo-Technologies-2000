@@ -18,6 +18,7 @@ jobs:
   build-apk:
     name: Build Android APK
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository
@@ -48,10 +49,14 @@ jobs:
 
           if [ -n "${SDKMANAGER}" ]; then
             echo "Found sdkmanager: ${SDKMANAGER}"
-            yes | "${SDKMANAGER}" --licenses >/dev/null 2>&1 || true
-            "${SDKMANAGER}" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" \
-              || "${SDKMANAGER}" --install "platform-tools" "platforms;android-37" "build-tools;37.0.0" \
-              || true
+            yes | timeout 120 "${SDKMANAGER}" --licenses >/dev/null 2>&1 || true
+            if [ ! -d "${SDK_ROOT}/platforms/android-37.0" ] && [ ! -d "${SDK_ROOT}/platforms/android-37" ]; then
+              yes | timeout 300 "${SDKMANAGER}" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" \
+                || yes | timeout 300 "${SDKMANAGER}" --install "platform-tools" "platforms;android-37" "build-tools;37.0.0" \
+                || true
+            elif [ ! -d "${SDK_ROOT}/build-tools/37.0.0" ]; then
+              yes | timeout 300 "${SDKMANAGER}" --install "build-tools;37.0.0" || true
+            fi
           else
             echo "sdkmanager not found; relying on pre-installed SDK and Gradle auto-install."
           fi
@@ -93,7 +98,7 @@ jobs:
       - name: Build Debug APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          ./gradlew :app:assembleDebug --no-daemon --console=plain --stacktrace
 
       - name: Verify APK output
         run: ls -lh app/build/outputs/apk/debug/app-debug.apk
