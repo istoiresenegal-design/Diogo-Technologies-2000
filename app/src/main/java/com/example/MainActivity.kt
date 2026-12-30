@@ -86,6 +86,7 @@ import com.example.data.preferences.SyncSettingsSnapshot
 import com.example.data.preferences.ThemeMode
 import com.example.data.remote.FirestoreRepository
 import com.example.sms.DefaultSmsSupport
+import com.example.ui.components.EmptyStateView
 import com.example.ui.components.StatusPill
 import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.i18n.stringsFor
@@ -368,13 +369,6 @@ private fun AuthenticatedShell(
                     testTag = "nav_local_sms"
                 ),
                 NavItem(
-                    route = Routes.DEVICES,
-                    label = strings.navDevices,
-                    selectedIcon = Icons.Filled.Devices,
-                    unselectedIcon = Icons.Outlined.Devices,
-                    testTag = "nav_devices"
-                ),
-                NavItem(
                     route = Routes.SETTINGS,
                     label = strings.navSettings,
                     selectedIcon = Icons.Filled.Settings,
@@ -526,14 +520,21 @@ private fun AuthenticatedShell(
                                     )
                                 }
                                 composable(Routes.DEVICES) {
-                                    DevicesScreen(
-                                        devicesState = if (isAdmin) adminDevicesState else myDevicesState,
-                                        currentDeviceId = deviceId.ifBlank { settings.deviceId },
-                                        isAdminView = isAdmin,
-                                        onRenameCurrentDevice = mainViewModel::renameCurrentDevice,
-                                        onRemoveOwnDevice = mainViewModel::removeMyDevice,
-                                        onAdminSetRevoked = mainViewModel::adminSetDeviceRevoked
-                                    )
+                                    if (isAdmin) {
+                                        DevicesScreen(
+                                            devicesState = adminDevicesState,
+                                            currentDeviceId = deviceId.ifBlank { settings.deviceId },
+                                            isAdminView = true,
+                                            onRenameCurrentDevice = mainViewModel::renameCurrentDevice,
+                                            onRemoveOwnDevice = mainViewModel::removeMyDevice,
+                                            onAdminSetRevoked = mainViewModel::adminSetDeviceRevoked
+                                        )
+                                    } else {
+                                        EmptyStateView(
+                                            title = strings.adminAccessOnly,
+                                            body = ""
+                                        )
+                                    }
                                 }
                                 composable(Routes.ADMIN_OVERVIEW) {
                                     AdminOverviewScreen(

@@ -141,6 +141,7 @@ class MainViewModel(
             val devId = preferences.getOrCreateDeviceId(user.uid)
             _deviceId.value = devId
             val devName = preferences.getDeviceName()
+            preferences.ensureAutoSyncDefaultApplied()
             val syncEnabled = preferences.isSyncEnabled()
 
             repository.ensureUserProfile(user)
@@ -153,7 +154,7 @@ class MainViewModel(
             )
             // Keep local preference in sync if admin remotely revoked this device
             val remote = repository.getDeviceRevokedState(devId).getOrNull()
-            if (remote != null && remote.second && syncEnabled) {
+            if (remote != null && remote.second) {
                 preferences.setSyncEnabled(false)
             } else if (syncEnabled) {
                 SmsSyncWorker.enqueue(appContext)

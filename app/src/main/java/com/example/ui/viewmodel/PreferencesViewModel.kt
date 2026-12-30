@@ -26,7 +26,7 @@ class PreferencesViewModel @JvmOverloads constructor(
                 themeMode = ThemeMode.DARK,
                 deviceId = "",
                 deviceName = "Android Device",
-                syncEnabled = false
+                syncEnabled = true
             )
         )
 

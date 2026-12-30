@@ -17,8 +17,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Receives incoming SMS messages (including multipart Arabic/French/English Unicode SMS).
- * Strictly respects explicit user opt-in: if syncEnabled is false, messages stay LOCAL_ONLY
- * and are never uploaded to Firebase.
+ * Syncs automatically by default when enabled; if paused by user or revoked by admin
+ * (syncEnabled is false), messages stay LOCAL_ONLY and are never uploaded to Firebase.
  */
 class SmsReceiver : BroadcastReceiver() {
 

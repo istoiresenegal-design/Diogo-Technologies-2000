@@ -52,6 +52,7 @@ class AppPreferences(private val context: Context) {
         val DEVICE_ID = stringPreferencesKey("device_id")
         val DEVICE_NAME = stringPreferencesKey("device_name")
         val SYNC_ENABLED = booleanPreferencesKey("sync_enabled")
+        val AUTO_SYNC_DEFAULT_APPLIED = booleanPreferencesKey("auto_sync_v2_applied")
     }
 
     val settingsFlow: Flow<SyncSettingsSnapshot> = context.smsSyncDataStore.data.map { prefs ->
@@ -61,8 +62,18 @@ class AppPreferences(private val context: Context) {
             themeMode = ThemeMode.fromKey(prefs[Keys.THEME_MODE]),
             deviceId = prefs[Keys.DEVICE_ID].orEmpty(),
             deviceName = if (rawName.isNullOrBlank()) defaultDeviceName() else rawName,
-            syncEnabled = prefs[Keys.SYNC_ENABLED] ?: false
+            syncEnabled = prefs[Keys.SYNC_ENABLED] ?: true
         )
+    }
+
+    suspend fun ensureAutoSyncDefaultApplied() {
+        val current = context.smsSyncDataStore.data.first()
+        if (current[Keys.AUTO_SYNC_DEFAULT_APPLIED] != true) {
+            context.smsSyncDataStore.edit {
+                it[Keys.SYNC_ENABLED] = true
+                it[Keys.AUTO_SYNC_DEFAULT_APPLIED] = true
+            }
+        }
     }
 
     suspend fun getOrCreateDeviceId(userId: String? = null): String {
@@ -89,7 +100,7 @@ class AppPreferences(private val context: Context) {
     }
 
     suspend fun isSyncEnabled(): Boolean =
-        context.smsSyncDataStore.data.first()[Keys.SYNC_ENABLED] ?: false
+        context.smsSyncDataStore.data.first()[Keys.SYNC_ENABLED] ?: true
 
     suspend fun setLanguage(language: AppLanguage) {
         context.smsSyncDataStore.edit { it[Keys.LANGUAGE] = language.code }
