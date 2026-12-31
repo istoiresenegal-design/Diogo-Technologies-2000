@@ -20,22 +20,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.PermMedia
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.PermMedia
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Sms
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -98,6 +102,7 @@ import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.DeviceDashboardScreen
 import com.example.ui.screens.DevicesScreen
 import com.example.ui.screens.LocalSmsScreen
+import com.example.ui.screens.MediaHubScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.LocalStatusColors
 import com.example.ui.theme.SmsSyncTheme
@@ -114,6 +119,7 @@ private object Routes {
     const val DEVICES = "devices"
     const val ADMIN_OVERVIEW = "admin_overview"
     const val ADMIN_MESSAGES = "admin_messages"
+    const val MEDIA = "media"
     const val SETTINGS = "settings"
 }
 
@@ -391,6 +397,13 @@ private fun AuthenticatedShell(
                     testTag = "nav_local_sms"
                 ),
                 NavItem(
+                    route = Routes.MEDIA,
+                    label = strings.navMedia,
+                    selectedIcon = Icons.Filled.PermMedia,
+                    unselectedIcon = Icons.Outlined.PermMedia,
+                    testTag = "nav_media"
+                ),
+                NavItem(
                     route = Routes.SETTINGS,
                     label = strings.navSettings,
                     selectedIcon = Icons.Filled.Settings,
@@ -432,6 +445,16 @@ private fun AuthenticatedShell(
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                     ),
+                    navigationIcon = {
+                        if (isAdmin && currentRoute == Routes.MEDIA) {
+                            IconButton(onClick = { navController.popBackStack() }) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = strings.close
+                                )
+                            }
+                        }
+                    },
                     title = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -444,12 +467,23 @@ private fun AuthenticatedShell(
                                 modifier = Modifier.size(22.dp)
                             )
                             Text(
-                                text = strings.appName,
+                                text = if (currentRoute == Routes.MEDIA) strings.mediaScreenTitle else strings.appName,
                                 style = MaterialTheme.typography.titleLarge
                             )
                         }
                     },
                     actions = {
+                        if (isAdmin && currentRoute != Routes.MEDIA) {
+                            IconButton(
+                                onClick = { navigateTab(Routes.MEDIA) },
+                                modifier = Modifier.testTag("top_bar_media_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.PermMedia,
+                                    contentDescription = strings.openMediaHub
+                                )
+                            }
+                        }
                         StatusPill(
                             label = if (isAdmin) strings.roleAdmin else strings.roleDeviceUser,
                             dotColor = if (isAdmin) statusColors.online else MaterialTheme.colorScheme.primary,
@@ -596,6 +630,9 @@ private fun AuthenticatedShell(
                                             body = ""
                                         )
                                     }
+                                }
+                                composable(Routes.MEDIA) {
+                                    MediaHubScreen()
                                 }
                                 composable(Routes.SETTINGS) {
                                     SettingsScreen(

@@ -20,10 +20,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.MarkEmailUnread
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -32,6 +34,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -54,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.DeviceRecord
 import com.example.data.model.SyncedMessage
 import com.example.data.model.UiState
+import com.example.media.rememberMessageSpeechController
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.ErrorStateView
 import com.example.ui.components.LoadingStateView
@@ -62,6 +66,7 @@ import com.example.ui.components.formatTimestampMillis
 import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.IbmPlexMonoFontFamily
 import com.example.ui.theme.LocalStatusColors
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Calendar
 
 private enum class DateRangeFilter { ALL, TODAY, LAST_7_DAYS }
@@ -77,6 +82,9 @@ fun AdminMessagesScreen(
 ) {
     val strings = LocalAppStrings.current
     val statusColors = LocalStatusColors.current
+    val speechController = rememberMessageSpeechController()
+    val speakingId by speechController.speakingId.collectAsStateWithLifecycle()
+    val preferredLang = if (strings.navHome == "Accueil") "fr" else "ar"
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedDeviceId by remember { mutableStateOf<String?>(null) }
@@ -268,7 +276,27 @@ fun AdminMessagesScreen(
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f)
                                         )
-                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        val isSpeaking = speakingId == msg.messageId
+                                        IconButton(
+                                            onClick = {
+                                                speechController.toggleSpeak(
+                                                    id = msg.messageId,
+                                                    text = "${msg.sender}. ${msg.body}",
+                                                    preferredLangCode = preferredLang
+                                                )
+                                            },
+                                            modifier = Modifier.testTag("admin_tts_card_${msg.messageId}")
+                                        ) {
+                                            Icon(
+                                                imageVector = if (isSpeaking) Icons.Outlined.StopCircle
+                                                else Icons.AutoMirrored.Outlined.VolumeUp,
+                                                contentDescription = if (isSpeaking) strings.stopListening else strings.listenMessage,
+                                                tint = if (isSpeaking) MaterialTheme.colorScheme.primary
+                                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
                                         StatusPill(
                                             label = if (msg.isUnread) strings.kpiUnreadMessages else strings.statusSynced,
                                             dotColor = if (msg.isUnread) MaterialTheme.colorScheme.primary else statusColors.online,
@@ -384,6 +412,28 @@ fun AdminMessagesScreen(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(16.dp)
                     )
+                }
+                val isSpeakingDetail = speakingId == msg.messageId
+                OutlinedButton(
+                    onClick = {
+                        speechController.toggleSpeak(
+                            id = msg.messageId,
+                            text = "${msg.sender}. ${msg.body}",
+                            preferredLangCode = preferredLang
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("admin_tts_detail_button")
+                ) {
+                    Icon(
+                        imageVector = if (isSpeakingDetail) Icons.Outlined.StopCircle
+                        else Icons.AutoMirrored.Outlined.VolumeUp,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(if (isSpeakingDetail) strings.stopListening else strings.listenMessage)
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(

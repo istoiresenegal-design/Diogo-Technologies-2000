@@ -142,7 +142,31 @@ data class AppStrings(
     val appNotificationsDesc: String,
     val openSettings: String,
     val sourceAppLabel: String,
-    val filterAppAll: String
+    val filterAppAll: String,
+
+    // Read-Aloud (TTS) & Media Hub (Voice Notes / Photos / Videos)
+    val navMedia: String,
+    val listenMessage: String,
+    val stopListening: String,
+    val mediaScreenTitle: String,
+    val mediaTabVoice: String,
+    val mediaTabGallery: String,
+    val pickVoiceNote: String,
+    val pickPhotosVideos: String,
+    val noVoiceNotesTitle: String,
+    val noVoiceNotesBody: String,
+    val noMediaTitle: String,
+    val noMediaBody: String,
+    val mediaPrivacyNote: String,
+    val shareFile: String,
+    val playAudio: String,
+    val pauseAudio: String,
+    val removeItem: String,
+    val voiceNoteBadge: String,
+    val videoBadge: String,
+    val photoBadge: String,
+    val audioPlaybackError: String,
+    val openMediaHub: String
 )
 
 val ArabicStrings = AppStrings(
@@ -278,7 +302,30 @@ val ArabicStrings = AppStrings(
     appNotificationsDesc = "قراءة وتخزين إشعارات الرسائل من WhatsApp وTelegram وMessenger والتطبيقات المماثلة عند تفعيل الوصول للإشعارات يدويًا من إعدادات النظام.",
     openSettings = "فتح الإعدادات",
     sourceAppLabel = "التطبيق",
-    filterAppAll = "كل التطبيقات"
+    filterAppAll = "كل التطبيقات",
+
+    navMedia = "الوسائط",
+    listenMessage = "استمع",
+    stopListening = "إيقاف",
+    mediaScreenTitle = "الصوتيات والوسائط",
+    mediaTabVoice = "الرسائل الصوتية",
+    mediaTabGallery = "الصور والفيديو",
+    pickVoiceNote = "اختيار رسالة صوتية",
+    pickPhotosVideos = "اختيار صور أو فيديو",
+    noVoiceNotesTitle = "لا توجد ملفات صوتية محددة",
+    noVoiceNotesBody = "اضغط على الزر أعلاه لاختيار الرسائل الصوتية من واتساب أو الهاتف (.opus / .ogg / .m4a / .mp3) وتشغيلها هنا.",
+    noMediaTitle = "لا توجد صور أو فيديوهات محددة",
+    noMediaBody = "اضغط لاختيار الصور ومقاطع الفيديو من جهازك عبر منتقي أندرويد الآمن (بما في ذلك مجلدات واتساب).",
+    mediaPrivacyNote = "لحماية الخصوصية يقيّد نظام أندرويد الوصول التلقائي إلى ملفات واتساب الخاصة؛ لذلك يتم فتح الرسائل الصوتية والصور والفيديوهات باختيارك الصريح فقط دون طلب أذونات تخزين شاملة.",
+    shareFile = "مشاركة",
+    playAudio = "تشغيل",
+    pauseAudio = "إيقاف مؤقت",
+    removeItem = "إزالة",
+    voiceNoteBadge = "صوت",
+    videoBadge = "فيديو",
+    photoBadge = "صورة",
+    audioPlaybackError = "تعذّر تشغيل هذا الملف الصوتي.",
+    openMediaHub = "الصوتيات والصور والفيديو"
 )
 
 val FrenchStrings = AppStrings(
@@ -414,7 +461,30 @@ val FrenchStrings = AppStrings(
     appNotificationsDesc = "Capture et synchronise les notifications de messages depuis WhatsApp, Telegram, Messenger, etc. après activation manuelle dans les paramètres système.",
     openSettings = "Ouvrir paramètres",
     sourceAppLabel = "Application",
-    filterAppAll = "Toutes les applis"
+    filterAppAll = "Toutes les applis",
+
+    navMedia = "Médias",
+    listenMessage = "Écouter",
+    stopListening = "Arrêter",
+    mediaScreenTitle = "Vocal & Médias",
+    mediaTabVoice = "Messages vocaux",
+    mediaTabGallery = "Photos & Vidéos",
+    pickVoiceNote = "Choisir un audio",
+    pickPhotosVideos = "Choisir photos / vidéos",
+    noVoiceNotesTitle = "Aucun fichier audio sélectionné",
+    noVoiceNotesBody = "Sélectionnez une note vocale WhatsApp ou un fichier audio (.opus / .ogg / .m4a / .mp3) pour l'écouter ici.",
+    noMediaTitle = "Aucun média sélectionné",
+    noMediaBody = "Choisissez des photos et vidéos via le sélecteur sécurisé Android (y compris les dossiers WhatsApp).",
+    mediaPrivacyNote = "Android protège les dossiers privés de WhatsApp : les vocaux, photos et vidéos sont ouverts uniquement par sélection explicite, sans permissions de stockage larges.",
+    shareFile = "Partager",
+    playAudio = "Lire",
+    pauseAudio = "Pause",
+    removeItem = "Retirer",
+    voiceNoteBadge = "Audio",
+    videoBadge = "Vidéo",
+    photoBadge = "Photo",
+    audioPlaybackError = "Impossible de lire ce fichier audio.",
+    openMediaHub = "Audio, Photos & Vidéos"
 )
 
 fun stringsFor(language: AppLanguage): AppStrings = when (language) {

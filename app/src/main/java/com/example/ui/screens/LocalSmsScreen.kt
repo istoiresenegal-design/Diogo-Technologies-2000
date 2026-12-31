@@ -20,16 +20,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sms
+import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -49,12 +52,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.LocalSmsEntity
 import com.example.data.local.LocalSyncStatus
+import com.example.media.rememberMessageSpeechController
 import com.example.ui.components.EmptyStateView
 import com.example.ui.components.StatusPill
 import com.example.ui.components.formatTimestampMillis
 import com.example.ui.i18n.LocalAppStrings
 import com.example.ui.theme.IbmPlexMonoFontFamily
 import com.example.ui.theme.LocalStatusColors
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +70,9 @@ fun LocalSmsScreen(
 ) {
     val strings = LocalAppStrings.current
     val statusColors = LocalStatusColors.current
+    val speechController = rememberMessageSpeechController()
+    val speakingId by speechController.speakingId.collectAsStateWithLifecycle()
+    val preferredLang = if (strings.navHome == "Accueil") "fr" else "ar"
 
     var searchQuery by remember { mutableStateOf("") }
     var selectedStatus by remember { mutableStateOf<LocalSyncStatus?>(null) }
@@ -187,7 +195,27 @@ fun LocalSmsScreen(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                val isSpeaking = speakingId == msg.messageId
+                                IconButton(
+                                    onClick = {
+                                        speechController.toggleSpeak(
+                                            id = msg.messageId,
+                                            text = "${msg.sender}. ${msg.body}",
+                                            preferredLangCode = preferredLang
+                                        )
+                                    },
+                                    modifier = Modifier.testTag("local_tts_card_${msg.messageId}")
+                                ) {
+                                    Icon(
+                                        imageVector = if (isSpeaking) Icons.Outlined.StopCircle
+                                        else Icons.AutoMirrored.Outlined.VolumeUp,
+                                        contentDescription = if (isSpeaking) strings.stopListening else strings.listenMessage,
+                                        tint = if (isSpeaking) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                                 StatusPill(
                                     label = when (statusEnum) {
                                         LocalSyncStatus.SYNCED -> strings.statusSynced
@@ -306,6 +334,28 @@ fun LocalSmsScreen(
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(16.dp)
                     )
+                }
+                val isSpeakingDetail = speakingId == msg.messageId
+                OutlinedButton(
+                    onClick = {
+                        speechController.toggleSpeak(
+                            id = msg.messageId,
+                            text = "${msg.sender}. ${msg.body}",
+                            preferredLangCode = preferredLang
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("local_tts_detail_button")
+                ) {
+                    Icon(
+                        imageVector = if (isSpeakingDetail) Icons.Outlined.StopCircle
+                        else Icons.AutoMirrored.Outlined.VolumeUp,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(if (isSpeakingDetail) strings.stopListening else strings.listenMessage)
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(

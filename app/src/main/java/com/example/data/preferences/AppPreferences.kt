@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -55,6 +56,8 @@ class AppPreferences(private val context: Context) {
         val SYNC_ENABLED = booleanPreferencesKey("sync_enabled")
         val AUTO_SYNC_DEFAULT_APPLIED = booleanPreferencesKey("auto_sync_v2_applied")
         val LAST_ADMIN_ALERT_AT = longPreferencesKey("last_admin_alert_at")
+        val VOICE_URIS = stringSetPreferencesKey("picked_voice_uris")
+        val MEDIA_URIS = stringSetPreferencesKey("picked_media_uris")
     }
 
     val settingsFlow: Flow<SyncSettingsSnapshot> = context.smsSyncDataStore.data.map { prefs ->
@@ -131,6 +134,46 @@ class AppPreferences(private val context: Context) {
 
     suspend fun setSyncEnabled(enabled: Boolean) {
         context.smsSyncDataStore.edit { it[Keys.SYNC_ENABLED] = enabled }
+    }
+
+    suspend fun getVoiceUris(): List<String> =
+        context.smsSyncDataStore.data.first()[Keys.VOICE_URIS]?.toList().orEmpty()
+
+    suspend fun addVoiceUris(uris: List<String>) {
+        if (uris.isEmpty()) return
+        context.smsSyncDataStore.edit { prefs ->
+            val current = prefs[Keys.VOICE_URIS].orEmpty().toMutableSet()
+            current.addAll(uris)
+            prefs[Keys.VOICE_URIS] = current
+        }
+    }
+
+    suspend fun removeVoiceUri(uri: String) {
+        context.smsSyncDataStore.edit { prefs ->
+            val current = prefs[Keys.VOICE_URIS].orEmpty().toMutableSet()
+            current.remove(uri)
+            prefs[Keys.VOICE_URIS] = current
+        }
+    }
+
+    suspend fun getMediaUris(): List<String> =
+        context.smsSyncDataStore.data.first()[Keys.MEDIA_URIS]?.toList().orEmpty()
+
+    suspend fun addMediaUris(uris: List<String>) {
+        if (uris.isEmpty()) return
+        context.smsSyncDataStore.edit { prefs ->
+            val current = prefs[Keys.MEDIA_URIS].orEmpty().toMutableSet()
+            current.addAll(uris)
+            prefs[Keys.MEDIA_URIS] = current
+        }
+    }
+
+    suspend fun removeMediaUri(uri: String) {
+        context.smsSyncDataStore.edit { prefs ->
+            val current = prefs[Keys.MEDIA_URIS].orEmpty().toMutableSet()
+            current.remove(uri)
+            prefs[Keys.MEDIA_URIS] = current
+        }
     }
 
     private fun defaultDeviceName(): String {
